@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@variant dark (&:where(.dark, .dark *));
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

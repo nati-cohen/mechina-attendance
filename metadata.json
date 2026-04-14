@@ -1,0 +1,5 @@
+{
+  "name": "מעקב נוכחות",
+  "description": "A multi-layered application that connects Google Sheets with a Google Apps Script backend and a modern Web Interface.",
+  "requestFramePermissions": []
+}

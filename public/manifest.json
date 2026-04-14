@@ -1,0 +1,17 @@
+{
+  "name": "מערכת נוכחות ויציאות",
+  "short_name": "נוכחות מכינה",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f9fafb",
+  "theme_color": "#2563eb",
+  "direction": "rtl",
+  "icons": [
+    {
+      "src": "https://i.postimg.cc/8zc9Y7Mq/lwgw-mkynh-2.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
