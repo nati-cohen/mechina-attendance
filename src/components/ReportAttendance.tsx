@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ClipboardCheck, Loader2 } from 'lucide-react';
 import { Student, AttendanceStatus, AttendanceRecord } from '../types';
 
@@ -30,7 +30,7 @@ export default function ReportAttendance({ students, isLoading, initialAttendanc
   const handleSubmit = () => {
     const records: AttendanceRecord[] = Object.entries(attendance).map(([studentName, status]) => ({
       studentName,
-      status
+      status: status as AttendanceStatus
     }));
     onSubmit(records);
   };

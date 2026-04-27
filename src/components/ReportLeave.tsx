@@ -1,3 +1,4 @@
+import React from 'react';
 import { FilePlus, Save, Loader2 } from 'lucide-react';
 import { Student } from '../types';
 
@@ -74,7 +75,7 @@ export default function ReportLeave({
               required 
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full p-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 focus:ring-2 focus:ring-blue-600 outline-none resize-none transition-all" 
+              className="w-full p-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-600 outline-none resize-none transition-all" 
               placeholder="פרט את סיבת היציאה..."
             ></textarea>
           </div>

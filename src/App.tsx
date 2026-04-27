@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { api } from './services/api';
 import { AuthState, Tab, Student, Leave, User, AttendanceRecord, AttendanceStatus } from './types';
 
@@ -38,8 +38,8 @@ export default function App() {
     if (savedSession) {
       try {
         const { user: savedUser, timestamp } = JSON.parse(savedSession);
-        const oneWeek = 7 * 24 * 60 * 60 * 1000;
-        if (Date.now() - timestamp < oneWeek) {
+        const twoMonths = 60 * 24 * 60 * 60 * 1000;
+        if (Date.now() - timestamp < twoMonths) {
           setUser(savedUser);
           setEmail(savedUser.email);
           setAuthState('logged_in');
@@ -58,7 +58,11 @@ export default function App() {
             // Fetch fresh data in background
             loadStudents(savedUser.classAccess, false);
             loadSchedule(savedUser, false);
-            setActiveTab('report');
+            if (savedUser.classAccess === 'הכל') {
+              setActiveTab('attendance');
+            } else {
+              setActiveTab('report');
+            }
           } else {
             setActiveTab('manager_home');
           }
@@ -126,7 +130,11 @@ export default function App() {
       if (newUser.classAccess) {
         loadStudents(newUser.classAccess);
         loadSchedule(newUser, false); // Pre-fetch schedule in background
-        setActiveTab('report');
+        if (newUser.classAccess === 'הכל') {
+          setActiveTab('attendance');
+        } else {
+          setActiveTab('report');
+        }
       } else {
         setActiveTab('manager_home');
       }
@@ -374,6 +382,7 @@ export default function App() {
           onViewClick={() => loadSchedule(user, true)} 
           isManager={user.isManager}
           hasClass={user.classAccess !== null}
+          userClassAccess={user.classAccess}
         />
       )}
 

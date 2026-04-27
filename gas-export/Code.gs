@@ -139,7 +139,7 @@ function handleVerifyOtp(email, otp) {
       if (data[i][0] === email) {
         teacherName = data[i][1]; // עמודה B
         const classAccessRaw = data[i][2]; // עמודה C
-        classAccess = classAccessRaw === '' ? null : Number(classAccessRaw);
+        classAccess = classAccessRaw === 'הכל' ? 'הכל' : (classAccessRaw === '' ? null : Number(classAccessRaw));
         const managerVal = data[i][3]; // עמודה D
         isManager = managerVal === true || managerVal === 'TRUE' || managerVal === 'true' || managerVal === 'כן';
         break;
@@ -169,8 +169,8 @@ function getStudents(classAccess) {
   const students = [];
   
   for (let i = 1; i < data.length; i++) {
-    if (data[i][2] == classAccess) {
-      students.push({ id: data[i][0], name: data[i][1] });
+    if (classAccess === 'הכל' || data[i][2] == classAccess) {
+      students.push({ id: data[i][0], name: data[i][1], classAccess: data[i][2] });
     }
   }
   
@@ -197,7 +197,8 @@ function saveLeave(data) {
 
 function saveAttendance(data) {
   const sheet = getAttendanceSheet();
-  const timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm:ss");
+  const currentDateStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy");
+  const fullTimestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm:ss");
   
   const statusMap = {
     'present': 'נוכח',
@@ -206,18 +207,57 @@ function saveAttendance(data) {
     'unknown': 'מיקום לא ידוע'
   };
 
-  const rowsToAppend = data.records.map(record => [
-    timestamp,
-    record.studentName,
-    data.classAccess,
-    statusMap[record.status] || record.status,
-    data.teacherEmail
-  ]);
+  const rows = sheet.getDataRange().getValues();
+  
+  const todayRowIndexByStudent = {};
+  for (let i = 1; i < rows.length; i++) {
+    let dateStr = rows[i][0];
+    if (dateStr instanceof Date) {
+      dateStr = Utilities.formatDate(dateStr, Session.getScriptTimeZone(), "dd/MM/yyyy");
+    } else if (typeof dateStr === 'string' && dateStr.length >= 10) {
+      dateStr = dateStr.substring(0, 10);
+    }
+    
+    if (dateStr === currentDateStr) {
+      const studentName = rows[i][1];
+      todayRowIndexByStudent[studentName] = i + 1;
+    }
+  }
 
-  // Batch insert for better performance
+  let studentClasses = {};
+  if (data.classAccess === 'הכל') {
+     const studentSheet = getStudentsSheet();
+     const studentRows = studentSheet.getDataRange().getValues();
+     for (let i = 1; i < studentRows.length; i++) {
+        studentClasses[studentRows[i][1]] = studentRows[i][2];
+     }
+  }
+
+  const rowsToAppend = [];
+  const recordsToUpdate = [];
+
+  data.records.forEach(record => {
+    const sName = record.studentName;
+    const finalClassAccess = data.classAccess === 'הכל' ? (studentClasses[sName] || 'הכל') : data.classAccess;
+    const sStatus = statusMap[record.status] || record.status;
+    
+    if (todayRowIndexByStudent[sName]) {
+      recordsToUpdate.push({
+        row: todayRowIndexByStudent[sName],
+        values: [fullTimestamp, sName, finalClassAccess, sStatus, data.teacherEmail]
+      });
+    } else {
+      rowsToAppend.push([fullTimestamp, sName, finalClassAccess, sStatus, data.teacherEmail]);
+    }
+  });
+
   if (rowsToAppend.length > 0) {
     sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, rowsToAppend[0].length).setValues(rowsToAppend);
   }
+  
+  recordsToUpdate.forEach(rec => {
+    sheet.getRange(rec.row, 1, 1, 5).setValues([rec.values]);
+  });
   
   return { success: true };
 }
@@ -229,7 +269,7 @@ function getLatestAttendance(data) {
   const latest = {};
   
   for (let i = 1; i < rows.length; i++) {
-    if (rows[i][2] == classAccess) {
+    if (classAccess === 'הכל' || rows[i][2] == classAccess) {
       latest[rows[i][1]] = rows[i][3];
     }
   }

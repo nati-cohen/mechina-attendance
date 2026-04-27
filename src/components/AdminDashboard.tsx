@@ -18,7 +18,12 @@ interface ClassData {
 export default function AdminDashboard() {
   const [data, setData] = useState<ClassData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedModal, setSelectedModal] = useState<{classData: ClassData, status: AttendanceStatus, title: string} | null>(null);
+  const [selectedModal, setSelectedModal] = useState<{
+    students: {name: string, className?: string}[], 
+    status: AttendanceStatus | 'absent_all', 
+    title: string, 
+    subtitle?: string
+  } | null>(null);
 
   useEffect(() => {
     loadData();
@@ -70,20 +75,42 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col items-center text-center">
+        <button 
+          onClick={() => {
+            const allPresent = data.flatMap(cls => cls.students.filter(s => s.status === 'present').map(s => ({ name: s.name, className: cls.teacherName })));
+            setSelectedModal({
+              students: allPresent,
+              status: 'present',
+              title: 'נוכחים',
+              subtitle: 'כל הכיתות'
+            });
+          }}
+          className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col items-center justify-center text-center transition-transform hover:scale-105 active:scale-95"
+        >
           <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-full flex items-center justify-center mb-3">
             <UserCheck className="w-6 h-6" />
           </div>
           <div className="text-3xl font-bold text-gray-900 dark:text-white mb-1">{totalPresent}</div>
           <div className="text-sm text-gray-500 dark:text-gray-400 font-medium">סה"כ נוכחים</div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col items-center text-center">
+        </button>
+        <button 
+          onClick={() => {
+            const allAbsent = data.flatMap(cls => cls.students.filter(s => s.status === 'absent_auth' || s.status === 'absent_unauth').map(s => ({ name: s.name, className: cls.teacherName })));
+            setSelectedModal({
+              students: allAbsent,
+              status: 'absent_all',
+              title: 'חסרים',
+              subtitle: 'כל הכיתות (באישור וללא אישור)'
+            });
+          }}
+          className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col items-center justify-center text-center transition-transform hover:scale-105 active:scale-95"
+        >
           <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-full flex items-center justify-center mb-3">
             <UserX className="w-6 h-6" />
           </div>
           <div className="text-3xl font-bold text-gray-900 dark:text-white mb-1">{totalAbsent}</div>
           <div className="text-sm text-gray-500 dark:text-gray-400 font-medium">סה"כ חסרים</div>
-        </div>
+        </button>
       </div>
 
       <div className="space-y-4">
@@ -115,7 +142,15 @@ export default function AdminDashboard() {
                 {(Object.keys(statusMap) as AttendanceStatus[]).map(status => (
                   <button
                     key={status}
-                    onClick={() => setSelectedModal({ classData: cls, status, title: statusMap[status].label })}
+                    onClick={() => {
+                      const classStudents = cls.students.filter(s => s.status === status).map(s => ({ name: s.name, className: cls.teacherName }));
+                      setSelectedModal({ 
+                        students: classStudents, 
+                        status, 
+                        title: statusMap[status].label,
+                        subtitle: cls.teacherName
+                      });
+                    }}
                     className={`flex flex-col items-center p-2 rounded-xl transition-transform hover:scale-105 active:scale-95 ${statusMap[status].bg}`}
                   >
                     <span className={`text-xl font-bold ${statusMap[status].color}`}>{counts[status]}</span>
@@ -133,7 +168,7 @@ export default function AdminDashboard() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-700">
               <h3 className="font-bold text-lg">
-                {selectedModal.title} - {selectedModal.classData.teacherName}
+                {selectedModal.title} {selectedModal.subtitle && `- ${selectedModal.subtitle}`}
               </h3>
               <button 
                 onClick={() => setSelectedModal(null)}
@@ -144,15 +179,16 @@ export default function AdminDashboard() {
             </div>
             <div className="p-4 max-h-[60vh] overflow-y-auto">
               <ul className="space-y-2">
-                {selectedModal.classData.students
-                  .filter(s => s.status === selectedModal.status)
-                  .map((s, idx) => (
-                    <li key={idx} className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl font-medium flex items-center gap-3">
-                      <div className={`w-2 h-2 rounded-full ${statusMap[selectedModal.status].color.replace('text-', 'bg-')}`}></div>
-                      {s.name}
+                {selectedModal.students.map((s, idx) => (
+                    <li key={idx} className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl font-medium flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-2 h-2 rounded-full ${selectedModal.status === 'absent_all' ? 'bg-red-500' : statusMap[selectedModal.status as AttendanceStatus].color.replace('text-', 'bg-')}`}></div>
+                        {s.name}
+                      </div>
+                      {s.className && <div className="text-xs text-gray-500">{s.className}</div>}
                     </li>
                   ))}
-                {selectedModal.classData.students.filter(s => s.status === selectedModal.status).length === 0 && (
+                {selectedModal.students.length === 0 && (
                   <li className="text-center text-gray-500 py-4">אין תלמידים בסטטוס זה</li>
                 )}
               </ul>

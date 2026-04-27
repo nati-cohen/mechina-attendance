@@ -150,9 +150,12 @@ export default function ViewSchedule({ leaves, isLoading, onRefresh, onDelete, o
       return <div className="text-center py-8 text-gray-500">אין יציאות מדווחות</div>;
     }
 
+    // Sort leaves newest to oldest by reversing the array (assuming they are fetched oldest to newest)
+    const sortedLeaves = [...leaves].reverse();
+
     return (
       <div className="space-y-3 mt-4">
-        {leaves.map((l, i) => {
+        {sortedLeaves.map((l, i) => {
           const isEditing = editingId === l.timestamp;
           
           if (isEditing) {
